@@ -220,30 +220,47 @@ public class MainApp extends Application {
 
     private SplitPane createRequestPane() {
         requestTable = new TableView<>();
-        TableColumn<Request, Long> idCol = new TableColumn<>("ID"); idCol.setCellValueFactory(new PropertyValueFactory<>("id"));
-        TableColumn<Request, Long> roomCol = new TableColumn<>("ID Номера"); roomCol.setCellValueFactory(new PropertyValueFactory<>("roomId"));
-        TableColumn<Request, Long> specCol = new TableColumn<>("ID Спец."); specCol.setCellValueFactory(new PropertyValueFactory<>("specialistId"));
-        TableColumn<Request, String> descCol = new TableColumn<>("Опис"); descCol.setCellValueFactory(new PropertyValueFactory<>("description"));
-        TableColumn<Request, String> stateCol = new TableColumn<>("Стан"); stateCol.setCellValueFactory(new PropertyValueFactory<>("state"));
-        TableColumn<Request, Double> priorityCol = new TableColumn<>("Пріоритет (I)"); priorityCol.setCellValueFactory(new PropertyValueFactory<>("priorityIndex"));
+        TableColumn<Request, Long> idCol = new TableColumn<>("ID");
+        idCol.setCellValueFactory(new PropertyValueFactory<>("id"));
+        TableColumn<Request, Long> roomCol = new TableColumn<>("ID Номера");
+        roomCol.setCellValueFactory(new PropertyValueFactory<>("roomId"));
+        TableColumn<Request, Long> specCol = new TableColumn<>("ID Спец.");
+        specCol.setCellValueFactory(new PropertyValueFactory<>("specialistId"));
+        TableColumn<Request, String> descCol = new TableColumn<>("Опис");
+        descCol.setCellValueFactory(new PropertyValueFactory<>("description"));
+        TableColumn<Request, String> stateCol = new TableColumn<>("Стан");
+        stateCol.setCellValueFactory(new PropertyValueFactory<>("state"));
+        TableColumn<Request, Double> priorityCol = new TableColumn<>("Пріоритет (I)");
+        priorityCol.setCellValueFactory(new PropertyValueFactory<>("priorityIndex"));
 
         requestTable.getColumns().addAll(idCol, roomCol, specCol, descCol, stateCol, priorityCol);
 
-        VBox form = new VBox(10); form.setPadding(new Insets(10));
-        TextField idField = new TextField(); idField.setVisible(false); idField.setManaged(false);
-        TextField roomField = new TextField(); roomField.setPromptText("ID Номера");
-        TextField specField = new TextField(); specField.setPromptText("ID Спеціаліста (необов'язково)");
-        TextField descField = new TextField(); descField.setPromptText("Опис проблеми");
+        VBox form = new VBox(10);
+        form.setPadding(new Insets(10));
+        TextField idField = new TextField();
+        idField.setVisible(false);
+        idField.setManaged(false);
+        TextField roomField = new TextField();
+        roomField.setPromptText("ID Номера");
+        TextField specField = new TextField();
+        specField.setPromptText("ID Спеціаліста (необов'язково)");
+        TextField descField = new TextField();
+        descField.setPromptText("Опис проблеми");
 
         ComboBox<String> stateCombo = new ComboBox<>(FXCollections.observableArrayList("НОВА", "ПРИЗНАЧЕНА", "В_РОБОТІ", "ВИКОНАНО"));
         stateCombo.setValue("НОВА");
+        stateCombo.setDisable(true); // Заблоковано для нових заявок (початковий стан завжди НОВА)
 
-        TextField f1Field = new TextField("70.0"); f1Field.setPromptText("Фактор F1 (0-100)");
-        TextField f2Field = new TextField("60.0"); f2Field.setPromptText("Фактор F2 (0-100)");
-        TextField f3Field = new TextField("50.0"); f3Field.setPromptText("Фактор F3 (0-100)");
+        TextField f1Field = new TextField("70.0");
+        f1Field.setPromptText("Фактор F1 (0-100)");
+        TextField f2Field = new TextField("60.0");
+        f2Field.setPromptText("Фактор F2 (0-100)");
+        TextField f3Field = new TextField("50.0");
+        f3Field.setPromptText("Фактор F3 (0-100)");
 
-        Button saveButton = new Button("Змінити");
         Button newButton = new Button("Додати");
+        Button saveButton = new Button("Змінити");
+        Button clearButton = new Button("Очистити форму");
         Button deleteButton = new Button("Видалити вибране");
         Button refreshButton = new Button("Оновити");
 
@@ -254,11 +271,22 @@ public class MainApp extends Application {
                 specField.setText(newVal.getSpecialistId() != null ? newVal.getSpecialistId().toString() : "");
                 descField.setText(newVal.getDescription());
                 stateCombo.setValue(newVal.getState());
+                stateCombo.setDisable(false); // Дозволяємо зміну стану при редагуванні
                 f1Field.setText(String.valueOf(newVal.getF1()));
                 f2Field.setText(String.valueOf(newVal.getF2()));
                 f3Field.setText(String.valueOf(newVal.getF3()));
             }
         });
+
+        Runnable resetForm = () -> {
+            idField.clear();
+            roomField.clear();
+            specField.clear();
+            descField.clear();
+            stateCombo.setValue("НОВА");
+            stateCombo.setDisable(true);
+            requestTable.getSelectionModel().clearSelection();
+        };
 
         newButton.setOnAction(e -> safe(() -> {
             Request r = new Request();
@@ -272,13 +300,7 @@ public class MainApp extends Application {
 
             client.addRequest(r);
             refreshRequests();
-
-            idField.clear();
-            roomField.clear();
-            specField.clear();
-            descField.clear();
-            stateCombo.setValue("НОВА");
-            requestTable.getSelectionModel().clearSelection();
+            resetForm.run();
             showAlert("Успіх", "Нову заявку успішно створено у стані НОВА!");
         }));
 
@@ -299,20 +321,24 @@ public class MainApp extends Application {
 
             client.addRequest(r);
             refreshRequests();
+            resetForm.run();
             showAlert("Успіх", "Зміни до заявки збережено!");
         }));
+
+        clearButton.setOnAction(e -> resetForm.run());
 
         deleteButton.setOnAction(e -> safe(() -> {
             Request selected = selected(requestTable);
             client.deleteRequest(selected.getId());
             refreshAllData();
+            resetForm.run();
         }));
 
         refreshButton.setOnAction(e -> refreshRequests());
 
         form.getChildren().addAll(new Label("Керування заявками"), idField, roomField, specField, descField, stateCombo,
                 new Label("Фактори для розрахунку пріоритету:"), f1Field, f2Field, f3Field,
-                newButton, saveButton, deleteButton, refreshButton);
+                newButton, saveButton, clearButton, deleteButton, refreshButton);
 
         SplitPane split = new SplitPane(requestTable, form);
         split.setDividerPositions(0.65);
