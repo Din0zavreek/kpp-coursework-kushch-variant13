@@ -38,6 +38,8 @@ public class RoomServlet extends HttpServlet {
             Room room = new Room();
             room.setRoomNumber(req.getParameter("roomNumber"));
             room.setCategory(req.getParameter("category"));
+            room.setEquipment(req.getParameter("equipment"));
+
             String floorStr = req.getParameter("floor");
             if (floorStr == null || floorStr.isBlank()) {
                 throw new IllegalArgumentException("Поверх є обов'язковим полем");
@@ -63,7 +65,7 @@ public class RoomServlet extends HttpServlet {
     }
 
     private void writeError(HttpServletResponse resp, Exception e) throws IOException {
-        boolean clientError = e instanceof IllegalArgumentException;
+        boolean clientError = e instanceof IllegalArgumentException || e instanceof NumberFormatException;
         int status = clientError ? HttpServletResponse.SC_BAD_REQUEST : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
         String message = clientError
                 ? (e.getMessage() == null ? "Некоректний запит" : e.getMessage())

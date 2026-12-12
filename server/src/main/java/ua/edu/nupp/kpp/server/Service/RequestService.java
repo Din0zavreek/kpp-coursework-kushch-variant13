@@ -31,16 +31,14 @@ public class RequestService {
         validateRequest(r);
         try {
             validateRelatedEntities(r);
-            if (r.getState() == null || r.getState().trim().isEmpty()) {
-                r.setState(RequestState.НОВА.name());
-            } else {
-                RequestState.valueOf(r.getState());
-            }
+            // При створенні заявка завжди отримує початковий стан НОВА
+            r.setState(RequestState.НОВА.name());
+
             double priority = PriorityCalculator.calculate(r.getF1(), r.getF2(), r.getF3());
             r.setPriorityIndex(priority);
 
             requestDAO.insert(r);
-            LOGGER.info("Створено заявку для кімнати ID=" + r.getRoomId() + ", стан=" + r.getState() + ", пріоритет=" + priority);
+            LOGGER.info("Створено заявку для кімнати ID=" + r.getRoomId() + ", стан=НОВА, пріоритет=" + priority);
         } catch (IllegalArgumentException e) {
             LOGGER.log(Level.WARNING, "Помилка валідації при створенні заявки: " + e.getMessage());
             throw e;

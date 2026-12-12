@@ -61,7 +61,11 @@ public class MainApp extends Application {
         catCol.setCellValueFactory(new PropertyValueFactory<>("category"));
         TableColumn<Room, Integer> floorCol = new TableColumn<>("Поверх");
         floorCol.setCellValueFactory(new PropertyValueFactory<>("floor"));
-        roomTable.getColumns().addAll(idCol, numCol, catCol, floorCol);
+        TableColumn<Room, String> equipCol = new TableColumn<>("Обладнання");
+        equipCol.setCellValueFactory(new PropertyValueFactory<>("equipment"));
+        equipCol.setPrefWidth(250);
+
+        roomTable.getColumns().addAll(idCol, numCol, catCol, floorCol, equipCol);
 
         VBox form = new VBox(10);
         form.setPadding(new Insets(10));
@@ -69,14 +73,16 @@ public class MainApp extends Application {
         TextField numField = new TextField(); numField.setPromptText("Номер кімнати");
         TextField catField = new TextField(); catField.setPromptText("Категорія");
         TextField floorField = new TextField(); floorField.setPromptText("Поверх");
+        TextField equipField = new TextField(); equipField.setPromptText("Обладнання номера");
 
         Button saveButton = new Button("Змінити / Додати");
         Button clearButton = new Button("Очистити форму");
         Button deleteButton = new Button("Видалити вибране");
-        Button importCsvButton = new Button("Імпортувати CSV");
+        Button importCsvButton = new Button("Імпортувати номери та обладнання (CSV)");
         Button refreshButton = new Button("Оновити");
 
         ProgressBar progressBar = new ProgressBar(0);
+        progressBar.setMaxWidth(Double.MAX_VALUE);
         Label statusLabel = new Label("CSV не запущено");
 
         roomTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
@@ -85,6 +91,7 @@ public class MainApp extends Application {
                 numField.setText(newVal.getRoomNumber());
                 catField.setText(newVal.getCategory());
                 floorField.setText(String.valueOf(newVal.getFloor()));
+                equipField.setText(newVal.getEquipment() != null ? newVal.getEquipment() : "");
             }
         });
 
@@ -94,12 +101,13 @@ public class MainApp extends Application {
             r.setRoomNumber(numField.getText());
             r.setCategory(catField.getText());
             r.setFloor(Integer.parseInt(floorField.getText()));
+            r.setEquipment(equipField.getText());
             client.addRoom(r);
             refreshRooms();
-            clearRoomForm(idField, numField, catField, floorField);
+            clearRoomForm(idField, numField, catField, floorField, equipField);
         }));
 
-        clearButton.setOnAction(e -> clearRoomForm(idField, numField, catField, floorField));
+        clearButton.setOnAction(e -> clearRoomForm(idField, numField, catField, floorField, equipField));
 
         deleteButton.setOnAction(e -> safe(() -> {
             Room selected = selected(roomTable);
@@ -119,7 +127,7 @@ public class MainApp extends Application {
                 statusLabel.textProperty().unbind();
                 statusLabel.setText("Готово. Імпортовано: " + task.getValue());
                 refreshRooms();
-                showAlert("Успіх", "Імпорт завершено! Додано записів: " + task.getValue());
+                showAlert("Успіх", "Імпорт номерів та обладнання завершено! Додано записів: " + task.getValue());
             });
             task.setOnFailed(ev -> {
                 importCsvButton.setDisable(false);
@@ -133,16 +141,18 @@ public class MainApp extends Application {
 
         refreshButton.setOnAction(e -> refreshRooms());
 
-        form.getChildren().addAll(new Label("Керування номерами"), idField, numField, catField, floorField,
-                saveButton, clearButton, deleteButton, importCsvButton, refreshButton, new Separator(), statusLabel, progressBar);
+        form.getChildren().addAll(new Label("Керування номерами та обладнанням"),
+                idField, numField, catField, floorField, equipField,
+                saveButton, clearButton, deleteButton, importCsvButton, refreshButton,
+                new Separator(), statusLabel, progressBar);
 
         SplitPane split = new SplitPane(roomTable, form);
         split.setDividerPositions(0.65);
         return split;
     }
 
-    private void clearRoomForm(TextField id, TextField num, TextField cat, TextField floor) {
-        id.clear(); num.clear(); cat.clear(); floor.clear();
+    private void clearRoomForm(TextField id, TextField num, TextField cat, TextField floor, TextField equip) {
+        id.clear(); num.clear(); cat.clear(); floor.clear(); equip.clear();
         roomTable.getSelectionModel().clearSelection();
     }
 
@@ -255,7 +265,7 @@ public class MainApp extends Application {
             r.setRoomId(Long.parseLong(roomField.getText()));
             r.setSpecialistId(!specField.getText().isEmpty() ? Long.parseLong(specField.getText()) : null);
             r.setDescription(descField.getText());
-            r.setState(stateCombo.getValue() != null ? stateCombo.getValue() : "НОВА");
+            r.setState("НОВА");
             r.setF1(Double.parseDouble(f1Field.getText()));
             r.setF2(Double.parseDouble(f2Field.getText()));
             r.setF3(Double.parseDouble(f3Field.getText()));
@@ -269,7 +279,7 @@ public class MainApp extends Application {
             descField.clear();
             stateCombo.setValue("НОВА");
             requestTable.getSelectionModel().clearSelection();
-            showAlert("Успіх", "Нову заявку успішно створено!");
+            showAlert("Успіх", "Нову заявку успішно створено у стані НОВА!");
         }));
 
         saveButton.setOnAction(e -> safe(() -> {

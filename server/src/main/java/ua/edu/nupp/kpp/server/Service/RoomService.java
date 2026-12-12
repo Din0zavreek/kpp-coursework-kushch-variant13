@@ -14,10 +14,10 @@ public class RoomService {
     public List<Room> getAllRooms() {
         try {
             List<Room> rooms = roomDAO.getAll();
-            LOGGER.info("Fetched rooms list. Count: " + rooms.size());
+            LOGGER.info("Отримано список номерів. Кількість: " + rooms.size());
             return rooms;
         } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Database error while fetching rooms", e);
+            LOGGER.log(Level.SEVERE, "Помилка БД при отриманні номерів", e);
             throw new RuntimeException("Помилка БД при отриманні номерів: " + e.getMessage());
         }
     }
@@ -26,9 +26,9 @@ public class RoomService {
         validateRoom(room);
         try {
             roomDAO.insert(room);
-            LOGGER.info("Added new room: " + room.getRoomNumber() + " (floor " + room.getFloor() + ")");
+            LOGGER.info("Додано номер: " + room.getRoomNumber() + ", обладнання: " + room.getEquipment());
         } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Database error while adding room", e);
+            LOGGER.log(Level.SEVERE, "Помилка БД при додаванні номера", e);
             throw new RuntimeException("Помилка БД при додаванні номера: " + e.getMessage());
         }
     }
@@ -40,9 +40,9 @@ public class RoomService {
         validateRoom(room);
         try {
             roomDAO.update(room);
-            LOGGER.info("Updated room ID=" + room.getId());
+            LOGGER.info("Оновлено номер ID=" + room.getId());
         } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Database error while updating room ID=" + room.getId(), e);
+            LOGGER.log(Level.SEVERE, "Помилка БД при оновленні номера ID=" + room.getId(), e);
             throw new RuntimeException("Помилка БД при оновленні номера: " + e.getMessage());
         }
     }
@@ -53,9 +53,9 @@ public class RoomService {
         }
         try {
             roomDAO.delete(id);
-            LOGGER.info("Deleted room ID=" + id);
+            LOGGER.info("Видалено номер ID=" + id);
         } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Database error while deleting room ID=" + id, e);
+            LOGGER.log(Level.SEVERE, "Помилка БД при видаленні номера ID=" + id, e);
             throw new RuntimeException("Помилка БД при видаленні номера: " + e.getMessage());
         }
     }
@@ -72,6 +72,9 @@ public class RoomService {
         }
         if (room.getFloor() <= 0) {
             throw new IllegalArgumentException("Поверх повинен бути більшим за 0");
+        }
+        if (room.getEquipment() == null || room.getEquipment().trim().isEmpty()) {
+            throw new IllegalArgumentException("Перелік обладнання номера є обов'язковим");
         }
     }
 }

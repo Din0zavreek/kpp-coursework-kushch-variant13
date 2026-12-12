@@ -5,95 +5,66 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class ImportRoomsTask extends Task<Integer> {
     private static final Logger LOG = Logger.getLogger(ImportRoomsTask.class.getName());
-    private static final String EXPECTED_HEADER = "room_number;category;floor";
-
-    private final Path filePath;
+    private final Path csvPath;
     private final HttpHotelClient client;
 
-    public ImportRoomsTask(Path filePath, HttpHotelClient client) {
-        this.filePath = filePath;
+    public ImportRoomsTask(Path csvPath, HttpHotelClient client) {
+        this.csvPath = csvPath;
         this.client = client;
     }
 
     @Override
     protected Integer call() throws Exception {
-        LOG.info("Starting background CSV import from file: " + filePath);
-        updateMessage("Перевірка CSV-файлу...");
+        updateMessage("Читання CSV-файлу номерів та обладнання...");
         updateProgress(0, 100);
 
-        if (!Files.exists(filePath)) {
-            String err = "CSV-файл не знайдено за шляхом: " + filePath;
-            LOG.severe("CSV file not found: " + filePath);
-            throw new IllegalArgumentException(err);
+        if (!Files.exists(csvPath)) {
+            throw new IllegalArgumentException("Файл не знайдено: " + csvPath.toAbsolutePath());
         }
 
-        List<String> lines = Files.readAllLines(filePath, StandardCharsets.UTF_8);
-        if (lines.isEmpty()) {
-            String err = "CSV-файл порожній";
-            LOG.severe("CSV file is empty");
-            throw new IllegalArgumentException(err);
+        List<String> lines = Files.readAllLines(csvPath, StandardCharsets.UTF_8);
+        if (lines.size() <= 1) {
+            updateMessage("Файл порожній або містить лише заголовок");
+            return 0;
         }
 
-        String header = lines.get(0).replace("\uFEFF", "").trim();
-        if (!EXPECTED_HEADER.equalsIgnoreCase(header)) {
-            String err = "Некоректний заголовок CSV. Очікувалося: '" + EXPECTED_HEADER + "', отримано: '" + header + "'";
-            LOG.severe("Invalid CSV header: expected '" + EXPECTED_HEADER + "', got '" + header + "'");
-            throw new IllegalArgumentException(err);
-        }
-
-        int total = Math.max(1, lines.size() - 1);
+        int total = lines.size() - 1;
         int imported = 0;
-        int skipped = 0;
 
         for (int i = 1; i < lines.size(); i++) {
+            if (isCancelled()) break;
+
             String line = lines.get(i).trim();
-            if (line.isEmpty()) {
-                continue;
-            }
+            if (line.isEmpty()) continue;
 
             String[] parts = line.split(";");
-            if (parts.length != 3) {
-                skipped++;
-                LOG.warning("Skipped line " + (i + 1) + ": expected 3 columns, got " + parts.length);
-                updateProgress(i, total);
-                continue;
-            }
+            if (parts.length >= 4) {
+                try {
+                    Room room = new Room();
+                    room.setRoomNumber(parts[0].trim());
+                    room.setCategory(parts[1].trim());
+                    room.setFloor(Integer.parseInt(parts[2].trim()));
+                    room.setEquipment(parts[3].trim());
 
-            try {
-                String roomNumber = parts[0].trim();
-                String category = parts[1].trim();
-                int floor = Integer.parseInt(parts[2].trim());
-
-                Room room = new Room();
-                room.setRoomNumber(roomNumber);
-                room.setCategory(category);
-                room.setFloor(floor);
-
-                client.addRoom(room);
-                imported++;
-            } catch (NumberFormatException ex) {
-                skipped++;
-                LOG.warning("Skipped line " + (i + 1) + ": invalid floor number ('" + parts[2].trim() + "')");
-            } catch (RuntimeException ex) {
-                if (ex.getMessage() != null && ex.getMessage().startsWith("Помилка з'єднання")) {
-                    LOG.log(Level.SEVERE, "Import aborted due to server connection error", ex);
-                    throw ex;
+                    client.addRoom(room);
+                    imported++;
+                } catch (Exception e) {
+                    LOG.warning("Пропущено некоректний рядок CSV '" + line + "': " + e.getMessage());
                 }
-                skipped++;
-                LOG.warning("Skipped line " + (i + 1) + ": rejected by server");
+            } else {
+                LOG.warning("Неповний рядок CSV (очікується 4 стовпці): " + line);
             }
 
             updateProgress(i, total);
-            updateMessage("Імпортовано: " + imported + " із " + total + (skipped > 0 ? " (пропущено: " + skipped + ")" : ""));
+            updateMessage("Імпортовано: " + imported + " з " + total);
+            Thread.sleep(150);
         }
 
-        LOG.info("CSV import finished. Imported: " + imported + ", skipped: " + skipped);
-        updateMessage("Імпорт завершено. Успішно: " + imported + ", пропущено: " + skipped);
+        updateMessage("Готово. Імпортовано: " + imported);
         return imported;
     }
 }

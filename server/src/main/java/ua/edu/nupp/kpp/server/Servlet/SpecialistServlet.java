@@ -59,7 +59,7 @@ public class SpecialistServlet extends HttpServlet {
     }
 
     private void writeError(HttpServletResponse resp, Exception e) throws IOException {
-        boolean clientError = e instanceof IllegalArgumentException;
+        boolean clientError = e instanceof IllegalArgumentException || e instanceof NumberFormatException;
         int status = clientError ? HttpServletResponse.SC_BAD_REQUEST : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
         String message = clientError
                 ? (e.getMessage() == null ? "Некоректний запит" : e.getMessage())

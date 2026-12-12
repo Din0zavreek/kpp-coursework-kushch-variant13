@@ -24,7 +24,8 @@ public class HttpHotelClient {
         String form = (room.getId() != null ? "id=" + room.getId() + "&" : "") +
                 "roomNumber=" + enc(room.getRoomNumber()) +
                 "&category=" + enc(room.getCategory()) +
-                "&floor=" + room.getFloor();
+                "&floor=" + room.getFloor() +
+                "&equipment=" + enc(room.getEquipment());
         post("/rooms", form);
     }
 

@@ -5,14 +5,16 @@ public class Room {
     private String roomNumber;
     private String category;
     private int floor;
+    private String equipment;
 
     public Room() {}
 
-    public Room(Long id, String roomNumber, String category, int floor) {
+    public Room(Long id, String roomNumber, String category, int floor, String equipment) {
         this.id = id;
         this.roomNumber = roomNumber;
         this.category = category;
         this.floor = floor;
+        this.equipment = equipment;
     }
 
     public Long getId() { return id; }
@@ -23,4 +25,6 @@ public class Room {
     public void setCategory(String category) { this.category = category; }
     public int getFloor() { return floor; }
     public void setFloor(int floor) { this.floor = floor; }
+    public String getEquipment() { return equipment; }
+    public void setEquipment(String equipment) { this.equipment = equipment; }
 }

@@ -12,13 +12,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CourseworkTest {
 
-    private PriorityCalculator priorityCalculator;
     private RequestService requestService;
 
     @BeforeEach
     void setUp() {
-        priorityCalculator = new PriorityCalculator();
         requestService = new RequestService();
+    }
+
+    @Test
+    void testPriorityCalculationControlValue() {
+        double result = PriorityCalculator.calculate(80.0, 85.0, 74.0);
+        assertEquals(80.25, result, 0.001);
     }
 
     @Test
@@ -40,66 +44,61 @@ class CourseworkTest {
     }
 
     @Test
-    void testPriorityCalculationWeightsSum() {
-        double result = PriorityCalculator.calculate(50.0, 50.0, 50.0);
-        assertEquals(50.0, result, 0.001);
+    void testPriorityCalculationNaNThrowsException() {
+        assertThrows(IllegalArgumentException.class, () -> PriorityCalculator.calculate(Double.NaN, 50.0, 50.0));
+        assertThrows(IllegalArgumentException.class, () -> PriorityCalculator.calculate(50.0, Double.NaN, 50.0));
+        assertThrows(IllegalArgumentException.class, () -> PriorityCalculator.calculate(50.0, 50.0, Double.NaN));
     }
 
     @Test
-    void testPriorityCalculationInvalidFactorThrowsException() {
-        assertThrows(IllegalArgumentException.class, () -> {
-            PriorityCalculator.calculate(150.0, 50.0, 50.0);
-        });
-    }
-
-    @Test
-    void testInitialStateDefault() {
-        Request request = new Request();
-        request.setState("НОВА");
-        assertEquals("НОВА", request.getState());
+    void testPriorityCalculationOutOfBoundsThrowsException() {
+        assertThrows(IllegalArgumentException.class, () -> PriorityCalculator.calculate(150.0, 50.0, 50.0));
+        assertThrows(IllegalArgumentException.class, () -> PriorityCalculator.calculate(-5.0, 50.0, 50.0));
     }
 
     @Test
     void testValidTransitionNewToAssigned() {
-        boolean valid = requestService.isValidStateTransition(RequestState.НОВА, RequestState.ПРИЗНАЧЕНА);
-        assertTrue(valid);
+        assertTrue(requestService.isValidStateTransition(RequestState.НОВА, RequestState.ПРИЗНАЧЕНА));
     }
 
     @Test
     void testValidTransitionAssignedToInProgress() {
-        boolean valid = requestService.isValidStateTransition(RequestState.ПРИЗНАЧЕНА, RequestState.В_РОБОТІ);
-        assertTrue(valid);
+        assertTrue(requestService.isValidStateTransition(RequestState.ПРИЗНАЧЕНА, RequestState.В_РОБОТІ));
     }
 
     @Test
     void testValidTransitionInProgressToCompleted() {
-        boolean valid = requestService.isValidStateTransition(RequestState.В_РОБОТІ, RequestState.ВИКОНАНО);
-        assertTrue(valid);
+        assertTrue(requestService.isValidStateTransition(RequestState.В_РОБОТІ, RequestState.ВИКОНАНО));
     }
 
     @Test
     void testInvalidBackwardTransition() {
-        boolean valid = requestService.isValidStateTransition(RequestState.В_РОБОТІ, RequestState.НОВА);
-        assertFalse(valid);
+        assertFalse(requestService.isValidStateTransition(RequestState.В_РОБОТІ, RequestState.НОВА));
     }
 
     @Test
     void testInvalidJumpTransition() {
-        boolean valid = requestService.isValidStateTransition(RequestState.НОВА, RequestState.ВИКОНАНО);
-        assertFalse(valid);
+        assertFalse(requestService.isValidStateTransition(RequestState.НОВА, RequestState.ВИКОНАНО));
     }
 
     @Test
     void testRoomValidationEmptyNumberThrowsException() {
         assertThrows(IllegalArgumentException.class, () -> {
-            RoomService.validateRoom(new Room(null, "", "Стандарт", 1));
+            RoomService.validateRoom(new Room(null, "", "Стандарт", 1, "Телевізор"));
         });
     }
 
     @Test
     void testRoomValidationInvalidFloorThrowsException() {
         assertThrows(IllegalArgumentException.class, () -> {
-            RoomService.validateRoom(new Room(null, "105", "Люкс", 0));
+            RoomService.validateRoom(new Room(null, "105", "Люкс", 0, "Кондиціонер"));
+        });
+    }
+
+    @Test
+    void testRoomValidationEmptyEquipmentThrowsException() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            RoomService.validateRoom(new Room(null, "105", "Люкс", 2, ""));
         });
     }
 }
